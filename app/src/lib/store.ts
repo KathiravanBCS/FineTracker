@@ -12,7 +12,7 @@ import { tableNames, type TableName, type Tables } from './types';
  * POST /api/sync. When the same record was changed on two devices, the later change wins.
  *
  * The copy is kept in AsyncStorage (local storage on the web), which is plenty for one person's
- * tasks, habits and expenses. Move to SQLite if it ever grows to tens of thousands of records.
+ * tasks, habits, money, loans and people. Move to SQLite if it ever grows to tens of thousands of records.
  */
 
 type LocalRecord<T extends TableName> = Tables[T] & { _dirty?: boolean };
@@ -26,12 +26,8 @@ interface State {
   syncError: string | null;
 }
 
-const emptyTables = (): State['tables'] => ({
-  tasks: {},
-  habits: {},
-  habitLogs: {},
-  expenses: {},
-});
+const emptyTables = (): State['tables'] =>
+  Object.fromEntries(tableNames.map((table) => [table, {}])) as State['tables'];
 
 let state: State = {
   userId: null,
@@ -188,11 +184,8 @@ async function runSync(): Promise<void> {
 
     // Pushes at most 500 records per table per call; loops until nothing is left.
     while (more) {
-      const pushed: { [T in TableName]: Record<string, string> } = {
-        tasks: {},
-        habits: {},
-        habitLogs: {},
-        expenses: {},
+      const pushed = Object.fromEntries(tableNames.map((table) => [table, {}])) as {
+        [T in TableName]: Record<string, string>;
       };
       const changes: Record<string, unknown[]> = {};
       more = false;
@@ -224,7 +217,8 @@ async function runSync(): Promise<void> {
           if (rows[id]?.modifiedAt === modifiedAt) rows[id] = { ...rows[id], _dirty: false };
         }
 
-        for (const serverRecord of response.changes[table]) {
+        // An older server (before an update) may not send every table yet.
+        for (const serverRecord of response.changes[table] ?? []) {
           const local = rows[serverRecord.id];
           const localIsNewer =
             local?._dirty && new Date(local.modifiedAt) > new Date(serverRecord.modifiedAt);
@@ -276,10 +270,28 @@ async function runSync(): Promise<void> {
 /** Only the fields the API accepts for each table. */
 function toPushRecord(table: TableName, record: Record<string, unknown>) {
   const fields: Record<TableName, string[]> = {
-    tasks: ['title', 'notes', 'status', 'priority', 'dueDate', 'completedAt'],
+    tasks: ['title', 'notes', 'status', 'priority', 'dueDate', 'dueTime', 'category', 'completedAt'],
     habits: ['name', 'description', 'frequency', 'targetPerPeriod', 'color', 'isArchived'],
     habitLogs: ['habitId', 'logDate', 'count', 'note'],
-    expenses: ['amount', 'currency', 'category', 'note', 'paymentMethod', 'spentOn'],
+    expenses: ['kind', 'amount', 'currency', 'category', 'note', 'paymentMethod', 'spentOn'],
+    budgets: ['category', 'monthlyLimit'],
+    loans: [
+      'direction',
+      'name',
+      'lender',
+      'loanType',
+      'principal',
+      'interestRate',
+      'tenureMonths',
+      'emiAmount',
+      'emiDay',
+      'startDate',
+      'status',
+      'note',
+    ],
+    loanPayments: ['loanId', 'expenseId', 'kind', 'paidOn', 'amount', 'principalPart', 'interestPart', 'note'],
+    people: ['name', 'phone', 'note'],
+    personEntries: ['personId', 'direction', 'amount', 'entryDate', 'dueDate', 'paymentMethod', 'note'],
   };
   const out: Record<string, unknown> = {
     id: record.id,
@@ -297,4 +309,10 @@ function toPushRecord(table: TableName, record: Record<string, unknown>) {
 function toLocalRecord(serverRecord: Record<string, unknown>) {
   const { createdAt: _c, updatedAt: _u, ...rest } = serverRecord;
   return { ...rest, _dirty: false } as unknown as LocalRecord<TableName>;
+}
+
+/** One record by id, or undefined when missing or deleted. */
+export function useRecord<T extends TableName>(table: T, id: string | undefined): Tables[T] | undefined {
+  const record = useStore((s) => (id ? s.tables[table][id] : undefined));
+  return record && !record.isDeleted ? (record as Tables[T]) : undefined;
 }

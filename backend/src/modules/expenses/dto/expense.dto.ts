@@ -14,7 +14,9 @@ import {
 import { IsDateOnly } from '../../../common/decorators/is-date-only.decorator';
 import {
   paymentMethods,
+  transactionKinds,
   type PaymentMethod,
+  type TransactionKind,
 } from '../../../common/constants/life-data';
 import { trim, trimToNull } from '../../../common/utils/transforms';
 
@@ -24,6 +26,9 @@ const amountPattern = /^\d{1,10}(\.\d{1,2})?$/;
 export class ExpenseDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
+
+  @ApiProperty({ enum: transactionKinds, description: 'Money out or in' })
+  kind!: string;
 
   @ApiProperty({ example: '249.50' })
   amount!: string;
@@ -57,6 +62,11 @@ export class ExpenseDto {
 }
 
 export class ExpenseFieldsDto {
+  @ApiPropertyOptional({ enum: transactionKinds, default: 'EXPENSE' })
+  @IsOptional()
+  @IsIn(transactionKinds)
+  kind?: TransactionKind;
+
   @ApiProperty({ example: '249.50', description: 'Up to 2 decimals' })
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'number' ? String(value) : value,
@@ -125,6 +135,11 @@ export class SyncExpenseDto extends ExpenseFieldsDto {
 }
 
 export class ListExpensesQueryDto {
+  @ApiPropertyOptional({ enum: transactionKinds })
+  @IsOptional()
+  @IsIn(transactionKinds)
+  kind?: TransactionKind;
+
   @ApiPropertyOptional({ example: '2027-01-01' })
   @IsOptional()
   @IsDateOnly()

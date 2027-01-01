@@ -54,6 +54,8 @@ On a real phone, `localhost` is the phone itself: set `EXPO_PUBLIC_API_URL` to y
 | `POST /api/auth/google` | Sign in with Google (optional, set `GOOGLE_CLIENT_IDS`) |
 | `GET /api/auth/me`, `POST /api/auth/change-password` | Current user; change password (signs out other devices) |
 | `/api/tasks`, `/api/habits`, `/api/habits/:id/logs`, `/api/expenses`, `/api/expenses/summary` | Plain REST for each module |
+| `/api/budgets`, `/api/loans`, `/api/loans/:id/payments`, `/api/loan-payments/:id` | Monthly budgets per category; loans with EMI payments (an EMI you pay is also saved as an "EMI" expense) |
+| `/api/people`, `/api/people/:id/entries`, `/api/person-entries/:id` | People you lend to or borrow from, with a running balance |
 | `POST /api/sync` | Offline sync for the apps |
 | `GET /health` | Status of the API and the database |
 

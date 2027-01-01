@@ -28,6 +28,16 @@ Browser ── https://<your-project>.vercel.app (Vercel) ──┤
 
    Run the same command after every future migration, **before** deploying the backend that needs it.
 
+### Database updates (by hand in Neon's SQL editor)
+
+Your Neon tables were made by pasting SQL, so Prisma does not track them. For each update, open Neon, **SQL Editor**, paste the script and click **Run**, then deploy the API. Each script runs in one transaction: if anything fails, nothing changes.
+
+| Script | Adds |
+| --- | --- |
+| `backend/prisma/neon-money-update.sql` | Income (`expenses.kind`), task time and category, and the tables `budgets`, `loans`, `loan_payments`, `people`, `person_entries` |
+
+Run it **before** the API that needs it goes live. Running it twice fails safely (the tables already exist) and changes nothing.
+
 Tip: Neon branches are free. Make a `dev` branch and point your local `.env` at it, so testing never touches your real data.
 
 ## 2. Render (the API)

@@ -1,13 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Alert, Platform, Pressable, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, View } from 'react-native';
 import { formatDay, todayKey } from '../lib/dates';
-import { remove, update } from '../lib/store';
-import { useColors } from '../lib/theme';
-import type { Task } from '../lib/types';
+import { update } from '../lib/store';
+import { space, useColors } from '../lib/theme';
+import type { Task, TaskCategory } from '../lib/types';
+import { T } from './ui';
 
 export function confirmDelete(what: string, onConfirm: () => void) {
   if (Platform.OS === 'web') {
-    onConfirm();
+    // window.confirm is the web's own dialog; it is clear and accessible.
+    if (typeof window === 'undefined' || window.confirm(`Delete ${what}?`)) onConfirm();
     return;
   }
   Alert.alert(`Delete ${what}?`, undefined, [
@@ -16,38 +18,83 @@ export function confirmDelete(what: string, onConfirm: () => void) {
   ]);
 }
 
-export function TaskRow({ task }: { task: Task }) {
+export const taskCategoryLabels: Record<TaskCategory, string> = {
+  PERSONAL: 'Personal',
+  HOME: 'Home',
+  WORK: 'Work',
+  MONEY: 'Money',
+};
+
+export function toggleTask(task: Task) {
+  const done = task.status === 'DONE';
+  update('tasks', task.id, { status: done ? 'TODO' : 'DONE', completedAt: done ? null : new Date().toISOString() });
+}
+
+/** A task with a big checkbox. Tapping the text opens it (onPress). */
+export function TaskRow({ task, last, onPress, showDate }: { task: Task; last?: boolean; onPress?: () => void; showDate?: boolean }) {
   const c = useColors();
   const done = task.status === 'DONE';
-  const overdue = !done && task.dueDate !== null && task.dueDate < todayKey();
-  const priorityColor = task.priority === 'HIGH' ? c.danger : task.priority === 'LOW' ? c.muted : c.warning;
+  const today = todayKey();
+  const overdue = !done && task.dueDate !== null && task.dueDate < today;
+
+  const meta = [
+    done && task.completedAt
+      ? `Done at ${new Date(task.completedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
+      : overdue && task.dueDate
+        ? `Was due ${formatDay(task.dueDate)}`
+        : showDate && task.dueDate
+          ? task.dueDate === today
+            ? 'Today'
+            : formatDay(task.dueDate)
+          : null,
+    !done && task.dueTime ? task.dueTime : null,
+    task.category ? taskCategoryLabels[task.category] : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.sm,
+        minHeight: 60,
+        borderBottomWidth: last ? 0 : 1,
+        borderBottomColor: c.border,
+      }}
+    >
       <Pressable
-        accessibilityLabel={done ? 'Mark as not done' : 'Mark as done'}
-        onPress={() => update('tasks', task.id, { status: done ? 'TODO' : 'DONE', completedAt: done ? null : new Date().toISOString() })}
-        hitSlop={8}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: done }}
+        accessibilityLabel={task.title}
+        onPress={() => toggleTask(task)}
+        style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -10 }}
       >
-        <Ionicons name={done ? 'checkmark-circle' : 'ellipse-outline'} size={26} color={done ? c.success : c.muted} />
+        <Ionicons name={done ? 'checkbox' : 'square-outline'} size={26} color={done ? c.primary : c.borderStrong} />
       </Pressable>
-      <View style={{ flex: 1 }}>
-        <Text style={{ color: done ? c.muted : c.text, fontSize: 16, textDecorationLine: done ? 'line-through' : 'none' }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint="Opens the task"
+        onPress={onPress}
+        style={{ flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center' }}
+      >
+        <T color={done ? c.faint : c.text} style={done ? { textDecorationLine: 'line-through' } : null} numberOfLines={2}>
           {task.title}
-        </Text>
-        <View style={{ flexDirection: 'row', gap: 8, marginTop: 2 }}>
-          <Text style={{ color: priorityColor, fontSize: 12 }}>{task.priority.toLowerCase()}</Text>
-          {task.dueDate ? (
-            <Text style={{ color: overdue ? c.danger : c.muted, fontSize: 12 }}>
-              {task.dueDate === todayKey() ? 'today' : formatDay(task.dueDate)}
-              {overdue ? ' · overdue' : ''}
-            </Text>
-          ) : null}
-        </View>
-      </View>
-      <Pressable accessibilityLabel="Delete task" hitSlop={8} onPress={() => confirmDelete('this task', () => remove('tasks', task.id))}>
-        <Ionicons name="trash-outline" size={18} color={c.muted} />
+        </T>
+        {meta ? (
+          <T variant="label" color={overdue ? c.danger : undefined}>
+            {meta}
+          </T>
+        ) : null}
       </Pressable>
+      {task.priority === 'HIGH' && !done ? (
+        <View style={{ backgroundColor: c.dangerSoft, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2 }}>
+          <T variant="small" weight="600" color={c.danger}>
+            High
+          </T>
+        </View>
+      ) : null}
     </View>
   );
 }

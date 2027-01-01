@@ -14,6 +14,19 @@ import {
   SyncHabitDto,
   SyncHabitLogDto,
 } from '../../habits/dto/habit.dto';
+import { BudgetDto, SyncBudgetDto } from '../../budgets/dto/budget.dto';
+import {
+  LoanDto,
+  LoanPaymentDto,
+  SyncLoanDto,
+  SyncLoanPaymentDto,
+} from '../../loans/dto/loan.dto';
+import {
+  PersonDto,
+  PersonEntryDto,
+  SyncPersonDto,
+  SyncPersonEntryDto,
+} from '../../people/dto/person.dto';
 import { SyncTaskDto, TaskDto } from '../../tasks/dto/task.dto';
 
 /** Most records of one kind a device may push in one request. Larger backlogs go in batches. */
@@ -51,6 +64,46 @@ export class SyncChangesDto {
   @ValidateNested({ each: true })
   @Type(() => SyncExpenseDto)
   expenses?: SyncExpenseDto[];
+
+  @ApiPropertyOptional({ type: SyncBudgetDto, isArray: true })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(maxPushPerTable)
+  @ValidateNested({ each: true })
+  @Type(() => SyncBudgetDto)
+  budgets?: SyncBudgetDto[];
+
+  @ApiPropertyOptional({ type: SyncLoanDto, isArray: true })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(maxPushPerTable)
+  @ValidateNested({ each: true })
+  @Type(() => SyncLoanDto)
+  loans?: SyncLoanDto[];
+
+  @ApiPropertyOptional({ type: SyncLoanPaymentDto, isArray: true })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(maxPushPerTable)
+  @ValidateNested({ each: true })
+  @Type(() => SyncLoanPaymentDto)
+  loanPayments?: SyncLoanPaymentDto[];
+
+  @ApiPropertyOptional({ type: SyncPersonDto, isArray: true })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(maxPushPerTable)
+  @ValidateNested({ each: true })
+  @Type(() => SyncPersonDto)
+  people?: SyncPersonDto[];
+
+  @ApiPropertyOptional({ type: SyncPersonEntryDto, isArray: true })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(maxPushPerTable)
+  @ValidateNested({ each: true })
+  @Type(() => SyncPersonEntryDto)
+  personEntries?: SyncPersonEntryDto[];
 }
 
 export class SyncRequestDto {
@@ -85,10 +138,37 @@ export class SyncPulledChangesDto {
 
   @ApiProperty({ type: ExpenseDto, isArray: true })
   expenses!: ExpenseDto[];
+
+  @ApiProperty({ type: BudgetDto, isArray: true })
+  budgets!: BudgetDto[];
+
+  @ApiProperty({ type: LoanDto, isArray: true })
+  loans!: LoanDto[];
+
+  @ApiProperty({ type: LoanPaymentDto, isArray: true })
+  loanPayments!: LoanPaymentDto[];
+
+  @ApiProperty({ type: PersonDto, isArray: true })
+  people!: PersonDto[];
+
+  @ApiProperty({ type: PersonEntryDto, isArray: true })
+  personEntries!: PersonEntryDto[];
 }
 
 export class SyncRejectedDto {
-  @ApiProperty({ enum: ['tasks', 'habits', 'habitLogs', 'expenses'] })
+  @ApiProperty({
+    enum: [
+      'tasks',
+      'habits',
+      'habitLogs',
+      'expenses',
+      'budgets',
+      'loans',
+      'loanPayments',
+      'people',
+      'personEntries',
+    ],
+  })
   table!: string;
 
   @ApiProperty({ format: 'uuid' })
