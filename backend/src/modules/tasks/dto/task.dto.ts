@@ -8,12 +8,15 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   MaxLength,
 } from 'class-validator';
 import { IsDateOnly } from '../../../common/decorators/is-date-only.decorator';
 import {
+  taskCategories,
   taskPriorities,
   taskStatuses,
+  type TaskCategory,
   type TaskPriority,
   type TaskStatus,
 } from '../../../common/constants/life-data';
@@ -37,6 +40,12 @@ export class TaskDto {
 
   @ApiProperty({ type: String, nullable: true, example: '2027-01-31' })
   dueDate!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, example: '18:30' })
+  dueTime!: string | null;
+
+  @ApiProperty({ enum: taskCategories, nullable: true })
+  category!: string | null;
 
   @ApiProperty({ type: Date, nullable: true })
   completedAt!: Date | null;
@@ -84,6 +93,18 @@ export class TaskFieldsDto {
   @IsOptional()
   @IsDateOnly()
   dueDate?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, example: '18:30' })
+  @IsOptional()
+  @Matches(/^([01][0-9]|2[0-3]):[0-5][0-9]$/, {
+    message: 'dueTime must be a time written as HH:MM',
+  })
+  dueTime?: string | null;
+
+  @ApiPropertyOptional({ enum: taskCategories, nullable: true })
+  @IsOptional()
+  @IsIn(taskCategories)
+  category?: TaskCategory | null;
 
   @ApiPropertyOptional({
     type: String,

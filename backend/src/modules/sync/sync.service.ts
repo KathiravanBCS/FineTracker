@@ -9,6 +9,19 @@ import {
   toHabitLogData,
   toHabitLogDto,
 } from '../habits/habits.mapper';
+import { toBudgetData, toBudgetDto } from '../budgets/budgets.mapper';
+import {
+  toLoanData,
+  toLoanDto,
+  toLoanPaymentData,
+  toLoanPaymentDto,
+} from '../loans/loans.mapper';
+import {
+  toPersonData,
+  toPersonDto,
+  toPersonEntryData,
+  toPersonEntryDto,
+} from '../people/people.mapper';
 import { toTaskData, toTaskDto } from '../tasks/tasks.mapper';
 import type {
   SyncRejectedDto,
@@ -19,7 +32,38 @@ import type {
 /** Records newer than this, changed in a commit still in flight, are pulled again next time. */
 const pullOverlapMs = 2000;
 
-type Table = 'tasks' | 'habits' | 'habitLogs' | 'expenses';
+type Table =
+  | 'tasks'
+  | 'habits'
+  | 'habitLogs'
+  | 'expenses'
+  | 'budgets'
+  | 'loans'
+  | 'loanPayments'
+  | 'people'
+  | 'personEntries';
+
+type Changes = NonNullable<SyncRequestDto['changes']>;
+
+/** A pushed record as every synced table receives it. */
+interface PushedRecord {
+  id: string;
+  isDeleted: boolean;
+  modifiedAt: string;
+}
+
+/** The few Prisma model methods the generic push needs. */
+interface SyncDelegate {
+  findMany(args: {
+    where: { id: { in: string[] } };
+    select: { id: true; userId: true; modifiedAt: true };
+  }): Promise<Existing[]>;
+  create(args: { data: Record<string, unknown> }): Promise<unknown>;
+  update(args: {
+    where: { id: string };
+    data: Record<string, unknown>;
+  }): Promise<unknown>;
+}
 
 interface Existing {
   id: string;
@@ -48,6 +92,11 @@ export class SyncService {
       habits: [],
       habitLogs: [],
       expenses: [],
+      budgets: [],
+      loans: [],
+      loanPayments: [],
+      people: [],
+      personEntries: [],
     };
     const changes = dto.changes ?? {};
 
@@ -56,6 +105,9 @@ export class SyncService {
     await this.pushHabits(userId, changes.habits ?? [], rejected, kept);
     await this.pushHabitLogs(userId, changes.habitLogs ?? [], rejected, kept);
     await this.pushExpenses(userId, changes.expenses ?? [], rejected, kept);
+    // Parents before children again: loans before payments (and expenses before the payments that
+    // point at them), people before their entries.
+    await this.pushNewTables(userId, changes, rejected, kept);
 
     const serverTime = new Date();
     const since = dto.lastPulledAt
@@ -75,11 +127,26 @@ export class SyncService {
           }
         : { userId, isDeleted: false };
 
-    const [tasks, habits, habitLogs, expenses] = await Promise.all([
+    const [
+      tasks,
+      habits,
+      habitLogs,
+      expenses,
+      budgets,
+      loans,
+      loanPayments,
+      people,
+      personEntries,
+    ] = await Promise.all([
       this.prisma.task.findMany({ where: where('tasks') }),
       this.prisma.habit.findMany({ where: where('habits') }),
       this.prisma.habitLog.findMany({ where: where('habitLogs') }),
       this.prisma.expense.findMany({ where: where('expenses') }),
+      this.prisma.budget.findMany({ where: where('budgets') }),
+      this.prisma.loan.findMany({ where: where('loans') }),
+      this.prisma.loanPayment.findMany({ where: where('loanPayments') }),
+      this.prisma.person.findMany({ where: where('people') }),
+      this.prisma.personEntry.findMany({ where: where('personEntries') }),
     ]);
 
     return {
@@ -89,6 +156,11 @@ export class SyncService {
         habits: habits.map(toHabitDto),
         habitLogs: habitLogs.map(toHabitLogDto),
         expenses: expenses.map(toExpenseDto),
+        budgets: budgets.map(toBudgetDto),
+        loans: loans.map(toLoanDto),
+        loanPayments: loanPayments.map(toLoanPaymentDto),
+        people: people.map(toPersonDto),
+        personEntries: personEntries.map(toPersonEntryDto),
       },
       rejected,
     };
@@ -329,6 +401,191 @@ export class SyncService {
         });
       } else {
         await this.prisma.expense.update({ where: { id: record.id }, data });
+      }
+      byId.set(record.id, { id: record.id, userId, modifiedAt });
+    }
+  }
+
+  private async pushNewTables(
+    userId: number,
+    changes: Changes,
+    rejected: SyncRejectedDto[],
+    kept: Record<Table, string[]>,
+  ) {
+    await this.pushRecords(
+      'budgets',
+      this.prisma.budget as unknown as SyncDelegate,
+      userId,
+      changes.budgets ?? [],
+      (r) => ({
+        ...toBudgetData(r),
+        category: r.category,
+        monthlyLimit: r.monthlyLimit,
+      }),
+      rejected,
+      kept,
+    );
+
+    await this.pushRecords(
+      'loans',
+      this.prisma.loan as unknown as SyncDelegate,
+      userId,
+      changes.loans ?? [],
+      (r) => ({
+        ...toLoanData(r),
+        name: r.name,
+        principal: r.principal,
+        tenureMonths: r.tenureMonths,
+        emiAmount: r.emiAmount,
+        startDate: parseDateOnly(r.startDate),
+      }),
+      rejected,
+      kept,
+    );
+
+    const payments = changes.loanPayments ?? [];
+    if (payments.length) {
+      // Deleted loans and expenses count: a payment made offline before a delete still syncs.
+      const [loans, expenses] = await Promise.all([
+        this.prisma.loan.findMany({
+          where: {
+            userId,
+            id: { in: [...new Set(payments.map((p) => p.loanId))] },
+          },
+          select: { id: true },
+        }),
+        this.prisma.expense.findMany({
+          where: {
+            userId,
+            id: {
+              in: payments
+                .map((p) => p.expenseId)
+                .filter((id): id is string => typeof id === 'string'),
+            },
+          },
+          select: { id: true },
+        }),
+      ]);
+      const ownLoans = new Set(loans.map((loan) => loan.id));
+      const ownExpenses = new Set(expenses.map((expense) => expense.id));
+
+      await this.pushRecords(
+        'loanPayments',
+        this.prisma.loanPayment as unknown as SyncDelegate,
+        userId,
+        payments,
+        (r) => ({
+          ...toLoanPaymentData(r),
+          loanId: r.loanId,
+          // A link to an expense that is not (yet) on the server is dropped, not an error.
+          expenseId:
+            r.expenseId && ownExpenses.has(r.expenseId) ? r.expenseId : null,
+          paidOn: parseDateOnly(r.paidOn),
+          amount: r.amount,
+        }),
+        rejected,
+        kept,
+        (r) =>
+          ownLoans.has(r.loanId)
+            ? null
+            : 'The loan of this payment does not exist',
+      );
+    }
+
+    await this.pushRecords(
+      'people',
+      this.prisma.person as unknown as SyncDelegate,
+      userId,
+      changes.people ?? [],
+      (r) => ({ ...toPersonData(r), name: r.name }),
+      rejected,
+      kept,
+    );
+
+    const entries = changes.personEntries ?? [];
+    if (entries.length) {
+      const people = await this.prisma.person.findMany({
+        where: {
+          userId,
+          id: { in: [...new Set(entries.map((e) => e.personId))] },
+        },
+        select: { id: true },
+      });
+      const ownPeople = new Set(people.map((person) => person.id));
+
+      await this.pushRecords(
+        'personEntries',
+        this.prisma.personEntry as unknown as SyncDelegate,
+        userId,
+        entries,
+        (r) => ({
+          ...toPersonEntryData(r),
+          personId: r.personId,
+          direction: r.direction,
+          amount: r.amount,
+          entryDate: parseDateOnly(r.entryDate),
+        }),
+        rejected,
+        kept,
+        (r) =>
+          ownPeople.has(r.personId)
+            ? null
+            : 'The person of this entry does not exist',
+      );
+    }
+  }
+
+  /**
+   * Stores pushed records of one table with the same rules as the tables above. `check` may reject
+   * a record (for example when its parent is not the user's) by returning a reason.
+   */
+  private async pushRecords<R extends PushedRecord>(
+    table: Table,
+    delegate: SyncDelegate,
+    userId: number,
+    records: R[],
+    toData: (record: R) => Record<string, unknown>,
+    rejected: SyncRejectedDto[],
+    kept: Record<Table, string[]>,
+    check?: (record: R) => string | null,
+  ) {
+    if (records.length === 0) return;
+    const existing = await delegate.findMany({
+      where: { id: { in: records.map((r) => r.id) } },
+      select: { id: true, userId: true, modifiedAt: true },
+    });
+    const byId = new Map(existing.map((row) => [row.id, row]));
+
+    for (const record of records) {
+      const reason = check?.(record);
+      if (reason) {
+        rejected.push({ table, id: record.id, reason });
+        continue;
+      }
+
+      const now = new Date();
+      const modifiedAt = clampModifiedAt(record.modifiedAt, now);
+      const action = this.decide(
+        table,
+        userId,
+        { id: record.id, modifiedAt },
+        byId.get(record.id),
+        rejected,
+        kept,
+      );
+      if (!action) continue;
+
+      const data = {
+        ...toData(record),
+        ...this.deletion(record.isDeleted, now),
+        modifiedAt,
+        updatedAt: now,
+      };
+
+      if (action === 'create') {
+        await delegate.create({ data: { ...data, id: record.id, userId } });
+      } else {
+        await delegate.update({ where: { id: record.id }, data });
       }
       byId.set(record.id, { id: record.id, userId, modifiedAt });
     }

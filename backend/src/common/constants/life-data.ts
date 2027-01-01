@@ -10,3 +10,32 @@ export type HabitFrequency = (typeof habitFrequencies)[number];
 
 export const paymentMethods = ['CASH', 'UPI', 'CARD', 'BANK', 'OTHER'] as const;
 export type PaymentMethod = (typeof paymentMethods)[number];
+
+export const transactionKinds = ['EXPENSE', 'INCOME'] as const;
+export type TransactionKind = (typeof transactionKinds)[number];
+
+export const taskCategories = ['PERSONAL', 'HOME', 'WORK', 'MONEY'] as const;
+export type TaskCategory = (typeof taskCategories)[number];
+
+export const loanDirections = ['BORROWED', 'LENT'] as const;
+export type LoanDirection = (typeof loanDirections)[number];
+
+export const loanTypes = [
+  'HOME',
+  'VEHICLE',
+  'PERSONAL',
+  'GOLD',
+  'EDUCATION',
+  'CARD',
+  'OTHER',
+] as const;
+export type LoanType = (typeof loanTypes)[number];
+
+export const loanStatuses = ['ACTIVE', 'CLOSED'] as const;
+export type LoanStatus = (typeof loanStatuses)[number];
+
+export const loanPaymentKinds = ['EMI', 'PREPAYMENT'] as const;
+export type LoanPaymentKind = (typeof loanPaymentKinds)[number];
+
+export const personEntryDirections = ['GAVE', 'GOT'] as const;
+export type PersonEntryDirection = (typeof personEntryDirections)[number];

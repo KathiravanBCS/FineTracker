@@ -7,8 +7,11 @@ import { appConfig } from './config/app.config';
 import { authConfig } from './config/auth.config';
 import { databaseConfig } from './config/database.config';
 import { AuthModule } from './modules/auth/auth.module';
+import { BudgetsModule } from './modules/budgets/budgets.module';
 import { ExpensesModule } from './modules/expenses/expenses.module';
 import { HabitsModule } from './modules/habits/habits.module';
+import { LoansModule } from './modules/loans/loans.module';
+import { PeopleModule } from './modules/people/people.module';
 import { SyncModule } from './modules/sync/sync.module';
 import { TasksModule } from './modules/tasks/tasks.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -42,6 +45,9 @@ import { PrismaModule } from './prisma/prisma.module';
     TasksModule,
     HabitsModule,
     ExpensesModule,
+    BudgetsModule,
+    LoansModule,
+    PeopleModule,
     SyncModule,
   ],
   controllers: [AppController],

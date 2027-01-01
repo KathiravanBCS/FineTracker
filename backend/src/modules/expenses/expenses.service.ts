@@ -27,6 +27,7 @@ export class ExpensesService {
     return {
       userId,
       isDeleted: false,
+      ...(query.kind ? { kind: query.kind } : {}),
       ...(query.category ? { category: query.category } : {}),
       spentOn: {
         ...(query.from ? { gte: parseDateOnly(query.from) } : {}),
