@@ -16,9 +16,11 @@ import {
   taskCategories,
   taskPriorities,
   taskStatuses,
+  taskWorkspaces,
   type TaskCategory,
   type TaskPriority,
   type TaskStatus,
+  type TaskWorkspace,
 } from '../../../common/constants/life-data';
 import { trim, trimToNull } from '../../../common/utils/transforms';
 
@@ -46,6 +48,9 @@ export class TaskDto {
 
   @ApiProperty({ enum: taskCategories, nullable: true })
   category!: string | null;
+
+  @ApiProperty({ enum: taskWorkspaces, example: 'PERSONAL' })
+  workspace!: string;
 
   @ApiProperty({ type: Date, nullable: true })
   completedAt!: Date | null;
@@ -105,6 +110,15 @@ export class TaskFieldsDto {
   @IsOptional()
   @IsIn(taskCategories)
   category?: TaskCategory | null;
+
+  @ApiPropertyOptional({
+    enum: taskWorkspaces,
+    default: 'PERSONAL',
+    description: 'Which app mode the task belongs to',
+  })
+  @IsOptional()
+  @IsIn(taskWorkspaces)
+  workspace?: TaskWorkspace;
 
   @ApiPropertyOptional({
     type: String,

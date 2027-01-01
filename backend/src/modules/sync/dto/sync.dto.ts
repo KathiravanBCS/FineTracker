@@ -28,6 +28,12 @@ import {
   SyncPersonEntryDto,
 } from '../../people/dto/person.dto';
 import { SyncTaskDto, TaskDto } from '../../tasks/dto/task.dto';
+import {
+  AttendanceDto,
+  SyncAttendanceDto,
+  SyncWorkLogDto,
+  WorkLogDto,
+} from '../../office/dto/office.dto';
 
 /** Most records of one kind a device may push in one request. Larger backlogs go in batches. */
 export const maxPushPerTable = 500;
@@ -104,6 +110,22 @@ export class SyncChangesDto {
   @ValidateNested({ each: true })
   @Type(() => SyncPersonEntryDto)
   personEntries?: SyncPersonEntryDto[];
+
+  @ApiPropertyOptional({ type: SyncAttendanceDto, isArray: true })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(maxPushPerTable)
+  @ValidateNested({ each: true })
+  @Type(() => SyncAttendanceDto)
+  attendance?: SyncAttendanceDto[];
+
+  @ApiPropertyOptional({ type: SyncWorkLogDto, isArray: true })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(maxPushPerTable)
+  @ValidateNested({ each: true })
+  @Type(() => SyncWorkLogDto)
+  workLogs?: SyncWorkLogDto[];
 }
 
 export class SyncRequestDto {
@@ -153,6 +175,12 @@ export class SyncPulledChangesDto {
 
   @ApiProperty({ type: PersonEntryDto, isArray: true })
   personEntries!: PersonEntryDto[];
+
+  @ApiProperty({ type: AttendanceDto, isArray: true })
+  attendance!: AttendanceDto[];
+
+  @ApiProperty({ type: WorkLogDto, isArray: true })
+  workLogs!: WorkLogDto[];
 }
 
 export class SyncRejectedDto {
@@ -167,6 +195,8 @@ export class SyncRejectedDto {
       'loanPayments',
       'people',
       'personEntries',
+      'attendance',
+      'workLogs',
     ],
   })
   table!: string;

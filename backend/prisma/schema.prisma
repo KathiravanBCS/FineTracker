@@ -53,6 +53,8 @@ model User {
   loanPayments           LoanPayment[]        @relation("LoanPaymentUser")
   people                 Person[]             @relation("PersonUser")
   personEntries          PersonEntry[]        @relation("PersonEntryUser")
+  attendance             Attendance[]         @relation("AttendanceUser")
+  workLogs               WorkLog[]            @relation("WorkLogUser")
 
   @@unique([email], map: "uq_users_email", where: { email: { not: null } })
   @@unique([phoneNumber], map: "uq_users_phone_number", where: { phoneNumber: { not: null } })
@@ -123,6 +125,8 @@ model Task {
   /// "HH:MM" on the due date, when the task has a time.
   dueTime     String?   @map("due_time") @db.VarChar(5)
   category    String?   @db.VarChar(20)
+  /// PERSONAL or OFFICE: which app mode the task belongs to.
+  workspace   String    @default("PERSONAL") @db.VarChar(10)
   completedAt DateTime? @map("completed_at") @db.Timestamptz(3)
   isDeleted   Boolean   @default(false) @map("is_deleted")
   modifiedAt  DateTime  @map("modified_at") @db.Timestamptz(3)
@@ -324,4 +328,52 @@ model PersonEntry {
   @@index([userId, updatedAt], map: "ix_person_entries_user_id_updated_at")
   @@index([personId, entryDate], map: "ix_person_entries_person_id_entry_date")
   @@map("person_entries")
+}
+
+/// One office day: check-in and check-out times, or a leave / holiday. One row per day per user
+/// (the app keeps it to one; the newest change wins like everywhere else).
+model Attendance {
+  id         String    @id(map: "pk_attendance") @db.Uuid
+  userId     Int       @map("user_id")
+  workDate   DateTime  @map("work_date") @db.Date
+  /// PRESENT, WFH, LEAVE or HOLIDAY
+  status     String    @default("PRESENT") @db.VarChar(10)
+  checkInAt  DateTime? @map("check_in_at") @db.Timestamptz(3)
+  checkOutAt DateTime? @map("check_out_at") @db.Timestamptz(3)
+  note       String?   @db.VarChar(500)
+  isDeleted  Boolean   @default(false) @map("is_deleted")
+  modifiedAt DateTime  @map("modified_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @default(now()) @map("updated_at") @db.Timestamptz(3)
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  user User @relation("AttendanceUser", fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_attendance_user_id")
+
+  @@index([userId, updatedAt], map: "ix_attendance_user_id_updated_at")
+  @@index([userId, workDate], map: "ix_attendance_user_id_work_date")
+  @@map("attendance")
+}
+
+/// One thing done at the office on a day. Many per day. `taskId` links it to the office task it
+/// came from, when it was added by finishing a task.
+model WorkLog {
+  id         String    @id(map: "pk_work_logs") @db.Uuid
+  userId     Int       @map("user_id")
+  logDate    DateTime  @map("log_date") @db.Date
+  content    String    @db.VarChar(1000)
+  taskId     String?   @map("task_id") @db.Uuid
+  minutes    Int?
+  /// TYPED, VOICE or TASK: how it was added
+  source     String    @default("TYPED") @db.VarChar(10)
+  isDeleted  Boolean   @default(false) @map("is_deleted")
+  modifiedAt DateTime  @map("modified_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @default(now()) @map("updated_at") @db.Timestamptz(3)
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  user User @relation("WorkLogUser", fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_work_logs_user_id")
+
+  @@index([userId, updatedAt], map: "ix_work_logs_user_id_updated_at")
+  @@index([userId, logDate], map: "ix_work_logs_user_id_log_date")
+  @@map("work_logs")
 }
