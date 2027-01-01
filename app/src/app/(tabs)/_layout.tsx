@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router/tabs';
 import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { InTabsContext } from '../../components/keyboard';
 import { usePrefs } from '../../lib/prefs';
 import { useColors } from '../../lib/theme';
 
@@ -23,29 +24,32 @@ export default function TabsLayout() {
   const personalOnly = office ? { href: null } : {};
   const officeOnly = office ? {} : { href: null };
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: c.primary,
-        tabBarInactiveTintColor: c.muted,
-        tabBarStyle: {
-          backgroundColor: c.card,
-          borderTopColor: c.border,
-          height: 64 + insets.bottom,
-          paddingTop: 6,
-          paddingBottom: 8 + insets.bottom,
-        },
-        tabBarLabelStyle: { fontSize: 12, lineHeight: 16 },
-        sceneStyle: { backgroundColor: c.background },
-      }}
-    >
-      <Tabs.Screen name="index" options={{ title: 'Today', tabBarIcon: icon('sunny-outline') }} />
-      <Tabs.Screen name="money" options={{ title: 'Money', tabBarIcon: icon('wallet-outline'), ...personalOnly }} />
-      <Tabs.Screen name="tasks" options={{ title: office ? 'Tasks' : 'Plan', tabBarIcon: icon('checkbox-outline') }} />
-      <Tabs.Screen name="worklog" options={{ title: 'Work log', tabBarIcon: icon('document-text-outline'), ...officeOnly }} />
-      <Tabs.Screen name="attendance" options={{ title: 'Attendance', tabBarIcon: icon('time-outline'), ...officeOnly }} />
-      <Tabs.Screen name="habits" options={{ title: 'Habits', tabBarIcon: icon('repeat-outline'), ...personalOnly }} />
-      <Tabs.Screen name="settings" options={{ title: 'Me', tabBarIcon: icon('person-circle-outline') }} />
-    </Tabs>
+    <InTabsContext.Provider value>
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarHideOnKeyboard: true,
+          tabBarActiveTintColor: c.primary,
+          tabBarInactiveTintColor: c.muted,
+          tabBarStyle: {
+            backgroundColor: c.card,
+            borderTopColor: c.border,
+            height: 64 + insets.bottom,
+            paddingTop: 6,
+            paddingBottom: 8 + insets.bottom,
+          },
+          tabBarLabelStyle: { fontSize: 12, lineHeight: 16 },
+          sceneStyle: { backgroundColor: c.background },
+        }}
+      >
+        <Tabs.Screen name="index" options={{ title: 'Today', tabBarIcon: icon('sunny-outline') }} />
+        <Tabs.Screen name="money" options={{ title: 'Money', tabBarIcon: icon('wallet-outline'), ...personalOnly }} />
+        <Tabs.Screen name="tasks" options={{ title: office ? 'Tasks' : 'Plan', tabBarIcon: icon('checkbox-outline') }} />
+        <Tabs.Screen name="worklog" options={{ title: 'Work log', tabBarIcon: icon('document-text-outline'), ...officeOnly }} />
+        <Tabs.Screen name="attendance" options={{ title: 'Attendance', tabBarIcon: icon('time-outline'), ...officeOnly }} />
+        <Tabs.Screen name="habits" options={{ title: 'Habits', tabBarIcon: icon('repeat-outline'), ...personalOnly }} />
+        <Tabs.Screen name="settings" options={{ title: 'Me', tabBarIcon: icon('person-circle-outline') }} />
+      </Tabs>
+    </InTabsContext.Provider>
   );
 }
