@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import type { ComponentProps, ReactNode } from 'react';
+import { useRef, type ComponentProps, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -12,12 +12,14 @@ import {
   Text,
   TextInput,
   View,
+  type ScrollViewInstance,
   type StyleProp,
   type TextInputProps,
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { keyboardBehavior, useInTabs, useKeyboardVisible, useScrollToFocusedInput } from './keyboard';
 import { minTouch, radius, space, type, useColors } from '../lib/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -92,6 +94,11 @@ export function Screen({
   scroll?: boolean;
 }) {
   const c = useColors();
+  const insets = useSafeAreaInsets();
+  const inTabs = useInTabs();
+  const keyboardVisible = useKeyboardVisible();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const keyboardScroll = useScrollToFocusedInput(scrollRef);
   const header = (
     <View style={styles.header}>
       {back ? (
@@ -125,9 +132,11 @@ export function Screen({
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.background }}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={keyboardBehavior}>
         {scroll ? (
           <ScrollView
+            ref={scrollRef}
+            {...keyboardScroll}
             contentContainerStyle={[styles.screen, fab ? { paddingBottom: 104 } : null]}
             keyboardShouldPersistTaps="handled"
           >
@@ -137,7 +146,14 @@ export function Screen({
           <View style={[styles.screen, { flex: 1 }]}>{content}</View>
         )}
         {footer ? (
-          <View style={[styles.footer, { backgroundColor: c.background, borderTopColor: c.border }]}>
+          <View
+            style={[
+              styles.footer,
+              { backgroundColor: c.background, borderTopColor: c.border },
+              // Outside the tabs the footer reaches the bottom edge: keep it above the phone's navigation bar.
+              !inTabs && !keyboardVisible ? { paddingBottom: space.lg + insets.bottom } : null,
+            ]}
+          >
             <View style={styles.footerInner}>{footer}</View>
           </View>
         ) : null}
@@ -557,11 +573,29 @@ export function Sheet({
   footer?: ReactNode;
 }) {
   const c = useColors();
+  const insets = useSafeAreaInsets();
+  const keyboardVisible = useKeyboardVisible();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const keyboardScroll = useScrollToFocusedInput(scrollRef);
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+      statusBarTranslucent
+      navigationBarTranslucent
+    >
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={keyboardBehavior}>
         <Pressable accessibilityLabel="Close" style={styles.scrim} onPress={onClose} />
-        <View style={[styles.sheet, { backgroundColor: c.card }]}>
+        <View
+          style={[
+            styles.sheet,
+            { backgroundColor: c.card, maxHeight: '90%', marginTop: insets.top },
+            // Keep the Save button above the phone's navigation bar (the keyboard covers it when open).
+            { paddingBottom: space.xl + (keyboardVisible ? 0 : insets.bottom) },
+          ]}
+        >
           <View style={[styles.handle, { backgroundColor: c.border }]} />
           <View style={[styles.row, { justifyContent: 'space-between' }]}>
             <T variant="title" accessibilityRole="header">
@@ -569,7 +603,12 @@ export function Sheet({
             </T>
             <IconButton icon="close" label="Close" onPress={onClose} />
           </View>
-          <ScrollView contentContainerStyle={{ gap: space.lg, paddingBottom: space.lg }} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            ref={scrollRef}
+            {...keyboardScroll}
+            contentContainerStyle={{ gap: space.lg, paddingBottom: space.lg }}
+            keyboardShouldPersistTaps="handled"
+          >
             {children}
           </ScrollView>
           {footer}
