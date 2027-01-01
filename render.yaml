@@ -1,5 +1,5 @@
-# Render Blueprint: the API (free web service) and the Expo web app (free static site), both in
-# Singapore next to the Neon database. Values marked `sync: false` are secrets: Render asks for them
+# Render Blueprint: the API only (free web service, Singapore, next to the Neon database). The web
+# app is deployed on Vercel (see DEPLOYMENT.md). Values marked `sync: false` are secrets: Render asks for them
 # when the Blueprint is first applied (copy them from backend/.env). Full steps: DEPLOYMENT.md.
 services:
   - type: web
@@ -18,9 +18,10 @@ services:
         value: production
       - key: NODE_VERSION
         value: "22"
-      # The web app's address. If Render gives the static site another name, put that here.
+      # The web app's address on Vercel (no trailing slash; comma separated for several). Change it in
+      # Render's Environment tab once you know it. The phone app is not affected by CORS.
       - key: CORS_ORIGINS
-        value: https://finetracker-web.onrender.com
+        sync: false
       - key: JWT_EXPIRES_IN_SECONDS
         value: "3600"
       - key: REFRESH_TOKEN_TTL_DAYS
@@ -37,20 +38,3 @@ services:
       - key: GOOGLE_CLIENT_IDS
         sync: false
       # Do not set PORT: Render sets it and the API reads it.
-
-  - type: web
-    name: finetracker-web
-    runtime: static
-    rootDir: app
-    buildCommand: npm ci && npx expo export --platform web
-    staticPublishPath: dist
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
-    envVars:
-      - key: NODE_VERSION
-        value: "22"
-      # The API's address plus /api. If Render gives the API another name, put that here.
-      - key: EXPO_PUBLIC_API_URL
-        value: https://finetracker-api.onrender.com/api

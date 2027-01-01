@@ -7,7 +7,7 @@ A private, offline-first personal **Life OS**: tasks, habits and expenses, on yo
 | API | NestJS 11 (Fastify), Prisma 7, TypeScript | [`backend/`](backend) |
 | Database | Neon Postgres | `backend/prisma/` |
 | App | React Native with Expo (Android, iOS and web from one codebase), Expo Router | [`app/`](app) |
-| Hosting | Render: API as a web service, web app as a static site | [`render.yaml`](render.yaml) |
+| Hosting | Render (API web service) and Vercel (web app) | [`render.yaml`](render.yaml), [`app/vercel.json`](app/vercel.json) |
 
 The backend follows the same structure as the Ecommerce backend: `src/modules`, `src/common`, `src/config`, `src/prisma`, the same `users` and `user_authentications` tables, argon2 passwords, the same JWT guard, pino logs and Swagger.
 
