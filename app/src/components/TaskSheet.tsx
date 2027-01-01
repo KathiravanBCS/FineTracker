@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { addDays, todayKey } from '../lib/dates';
+import { getPrefs } from '../lib/prefs';
 import { create, remove, update } from '../lib/store';
 import { space } from '../lib/theme';
 import type { Task, TaskCategory, TaskPriority } from '../lib/types';
@@ -33,7 +34,7 @@ export function TaskSheet({ task, initialDate, onClose }: { task?: Task; initial
       notes: notes.trim() || null,
     };
     if (task) update('tasks', task.id, fields);
-    else create('tasks', { ...fields, status: 'TODO', completedAt: null });
+    else create('tasks', { ...fields, workspace: getPrefs().mode, status: 'TODO', completedAt: null });
     onClose();
   }
 

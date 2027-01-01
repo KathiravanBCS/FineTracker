@@ -3,17 +3,25 @@ import { Tabs } from 'expo-router/tabs';
 import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { usePrefs } from '../../lib/prefs';
 import { useColors } from '../../lib/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
-const icon =
-  (name: IconName) =>
-  ({ color, size }: { color: ColorValue; size: number }) => <Ionicons name={name} color={color as string} size={size} />;
+function icon(name: IconName) {
+  function TabIcon({ color, size }: { color: ColorValue; size: number }) {
+    return <Ionicons name={name} color={color as string} size={size} />;
+  }
+  return TabIcon;
+}
 
 export default function TabsLayout() {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const office = usePrefs().mode === 'OFFICE';
+  // Personal: Today, Money, Plan, Habits, Me. Office: Today, Tasks, Work log, Attendance, Me.
+  const personalOnly = office ? { href: null } : {};
+  const officeOnly = office ? {} : { href: null };
   return (
     <Tabs
       screenOptions={{
@@ -32,9 +40,11 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Today', tabBarIcon: icon('sunny-outline') }} />
-      <Tabs.Screen name="money" options={{ title: 'Money', tabBarIcon: icon('wallet-outline') }} />
-      <Tabs.Screen name="tasks" options={{ title: 'Plan', tabBarIcon: icon('checkbox-outline') }} />
-      <Tabs.Screen name="habits" options={{ title: 'Habits', tabBarIcon: icon('repeat-outline') }} />
+      <Tabs.Screen name="money" options={{ title: 'Money', tabBarIcon: icon('wallet-outline'), ...personalOnly }} />
+      <Tabs.Screen name="tasks" options={{ title: office ? 'Tasks' : 'Plan', tabBarIcon: icon('checkbox-outline') }} />
+      <Tabs.Screen name="worklog" options={{ title: 'Work log', tabBarIcon: icon('document-text-outline'), ...officeOnly }} />
+      <Tabs.Screen name="attendance" options={{ title: 'Attendance', tabBarIcon: icon('time-outline'), ...officeOnly }} />
+      <Tabs.Screen name="habits" options={{ title: 'Habits', tabBarIcon: icon('repeat-outline'), ...personalOnly }} />
       <Tabs.Screen name="settings" options={{ title: 'Me', tabBarIcon: icon('person-circle-outline') }} />
     </Tabs>
   );

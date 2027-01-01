@@ -3,7 +3,10 @@ import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { countsByDate, HabitRow } from '../../components/HabitRow';
+import { ModeSwitch } from '../../components/Brand';
+import { OfficeToday } from '../../components/OfficeToday';
 import { SyncBadge } from '../../components/SyncBadge';
+import { SpeakButton, VoiceSheet } from '../../components/VoiceSheet';
 import { TaskRow } from '../../components/TaskRow';
 import { TaskSheet } from '../../components/TaskSheet';
 import { Card, Empty, IconBadge, ListRow, ProgressBar, Screen, SectionTitle, T, type IconName } from '../../components/ui';
@@ -12,6 +15,8 @@ import { daysFrom, daysLeftInMonth, formatDay, formatLongDay, monthKey, relative
 import { isIncome, monthTotals, personBalance } from '../../lib/finance';
 import { summarizeLoan } from '../../lib/loans';
 import { emiCategory, formatMoney, toPaise } from '../../lib/money';
+import { inMode } from '../../lib/office';
+import { usePrefs } from '../../lib/prefs';
 import { useRecords } from '../../lib/store';
 import { radius, space, useColors } from '../../lib/theme';
 import type { Task } from '../../lib/types';
@@ -27,11 +32,16 @@ interface Upcoming {
 }
 
 export default function TodayScreen() {
+  const office = usePrefs().mode === 'OFFICE';
+  return office ? <OfficeToday /> : <PersonalToday />;
+}
+
+function PersonalToday() {
   const c = useColors();
   const { user } = useAuth();
   const today = todayKey();
   const month = monthKey();
-  const tasks = useRecords('tasks');
+  const tasks = useRecords('tasks').filter((t) => inMode(t, 'PERSONAL'));
   const habits = useRecords('habits').filter((h) => !h.isArchived);
   const logs = useRecords('habitLogs');
   const expenses = useRecords('expenses');
@@ -41,6 +51,7 @@ export default function TodayScreen() {
   const people = useRecords('people');
   const entries = useRecords('personEntries');
   const [editing, setEditing] = useState<Task | 'new' | null>(null);
+  const [speaking, setSpeaking] = useState(false);
 
   // Money: what is left of this month's budgets (EMIs are planned, so they don't count against it).
   const totals = monthTotals(expenses, month);
@@ -98,7 +109,13 @@ export default function TodayScreen() {
   const firstName = user?.name?.split(' ')[0];
 
   return (
-    <Screen title={firstName ? `${greeting}, ${firstName}` : greeting} subtitle={formatLongDay(today)} right={<SyncBadge />}>
+    <Screen
+      title={firstName ? `${greeting}, ${firstName}` : greeting}
+      subtitle={formatLongDay(today)}
+      right={<SyncBadge />}
+      fab={<SpeakButton onPress={() => setSpeaking(true)} />}
+    >
+      <ModeSwitch />
       <Pressable
         accessibilityRole="button"
         accessibilityHint="Opens Money"
@@ -229,6 +246,7 @@ export default function TodayScreen() {
       ) : null}
 
       {editing ? <TaskSheet task={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} /> : null}
+      {speaking ? <VoiceSheet onClose={() => setSpeaking(false)} /> : null}
     </Screen>
   );
 }

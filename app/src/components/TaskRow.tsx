@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Alert, Platform, Pressable, View } from 'react-native';
 import { formatDay, todayKey } from '../lib/dates';
-import { update } from '../lib/store';
+import { setTaskDone } from '../lib/office';
 import { space, useColors } from '../lib/theme';
 import type { Task, TaskCategory } from '../lib/types';
 import { T } from './ui';
@@ -26,8 +26,7 @@ export const taskCategoryLabels: Record<TaskCategory, string> = {
 };
 
 export function toggleTask(task: Task) {
-  const done = task.status === 'DONE';
-  update('tasks', task.id, { status: done ? 'TODO' : 'DONE', completedAt: done ? null : new Date().toISOString() });
+  setTaskDone(task, task.status !== 'DONE');
 }
 
 /** A task with a big checkbox. Tapping the text opens it (onPress). */

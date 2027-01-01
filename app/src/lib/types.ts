@@ -39,7 +39,34 @@ export interface Task extends SyncedRecord {
   /** HH:MM, or null for no time */
   dueTime?: string | null;
   category?: TaskCategory | null;
+  /** Which app mode it belongs to. Older tasks have none: they are PERSONAL. */
+  workspace?: TaskWorkspace;
   completedAt: string | null;
+}
+
+export type TaskWorkspace = 'PERSONAL' | 'OFFICE';
+
+export type AttendanceStatus = 'PRESENT' | 'WFH' | 'LEAVE' | 'HOLIDAY';
+
+/** One office day. */
+export interface Attendance extends SyncedRecord {
+  /** YYYY-MM-DD */
+  workDate: string;
+  status: AttendanceStatus;
+  /** ISO time */
+  checkInAt: string | null;
+  checkOutAt: string | null;
+  note: string | null;
+}
+
+/** One thing done at the office on a day. */
+export interface WorkLog extends SyncedRecord {
+  /** YYYY-MM-DD */
+  logDate: string;
+  content: string;
+  taskId: string | null;
+  minutes: number | null;
+  source: 'TYPED' | 'VOICE' | 'TASK';
 }
 
 export interface Habit extends SyncedRecord {
@@ -146,6 +173,8 @@ export interface Tables {
   loanPayments: LoanPayment;
   people: Person;
   personEntries: PersonEntry;
+  attendance: Attendance;
+  workLogs: WorkLog;
 }
 
 export type TableName = keyof Tables;
@@ -161,4 +190,6 @@ export const tableNames: TableName[] = [
   'loanPayments',
   'people',
   'personEntries',
+  'attendance',
+  'workLogs',
 ];
