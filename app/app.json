@@ -27,8 +27,19 @@
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-font"
     ],
-    "scheme": "finetracker"
+    "scheme": "finetracker",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "4e2ca8b3-b32d-45ff-b1b2-a5701891e8a2"
+      }
+    }
   }
 }
