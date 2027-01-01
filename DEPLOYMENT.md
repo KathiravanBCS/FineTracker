@@ -54,17 +54,33 @@ Tip: Neon branches are free. Make a `dev` branch and point your local `.env` at 
 
 Only the production branch publishes the site; other branches get preview addresses. To let a preview load data, add its address to `CORS_ORIGINS` (comma separated).
 
-## 4. The phone app
+## 4. The phone app (Android / iOS)
 
-- **Quick start:** in `app/.env` set `EXPO_PUBLIC_API_URL=https://finetracker-api.onrender.com/api`, run `npm start` in `app/`, and open it with **Expo Go** on your phone.
-- **Installable app (APK / App Store):** build in the cloud with Expo's build service:
+You can do this at the same time as steps 1 to 3; it only needs the API's address.
 
-  ```bash
-  cd app
-  npx eas-cli@latest build --platform android --profile preview   # an APK you can install directly
-  ```
+**Try it right now (no build):**
 
-  Set `EXPO_PUBLIC_API_URL` for the build in `eas.json` or as an EAS environment variable.
+1. Install **Expo Go** on your phone from the Play Store or App Store.
+2. On your computer, in the `app` folder: create `app/.env` with `EXPO_PUBLIC_API_URL=https://finetracker-api.onrender.com/api` (your Render address plus `/api`), then run `npm install` and `npm start`.
+3. Scan the QR code with Expo Go (Android) or the Camera app (iPhone). Phone and computer must be on the same Wi-Fi.
+
+**Installable Android app (an APK file):**
+
+1. Create a free account at [expo.dev](https://expo.dev).
+2. In `app/eas.json`, check that `EXPO_PUBLIC_API_URL` in the `preview` profile is your real API address plus `/api` (it assumes `https://finetracker-api.onrender.com/api`). Commit the change if you edit it.
+3. From the `app` folder on your computer:
+
+   ```bash
+   npx eas-cli@latest login
+   npx eas-cli@latest init                                  # links the app to your Expo account (once)
+   npx eas-cli@latest build --platform android --profile preview
+   ```
+
+4. When the cloud build finishes (about 15 minutes) it prints a link and a QR code. Open it on your phone, download the APK and install it (allow "install from this source" when Android asks).
+
+**iPhone:** an installable iPhone app needs a paid Apple developer account ($99 a year). Until then use Expo Go, or use the website in Safari and tap Share, **Add to Home Screen**.
+
+The phone app is not affected by `CORS_ORIGINS`. Its data stays on the phone and syncs whenever it can reach the API.
 
 ## Troubleshooting
 
