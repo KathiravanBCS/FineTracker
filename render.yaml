@@ -1,0 +1,56 @@
+# Render Blueprint: the API (free web service) and the Expo web app (free static site), both in
+# Singapore next to the Neon database. Values marked `sync: false` are secrets: Render asks for them
+# when the Blueprint is first applied (copy them from backend/.env). Full steps: DEPLOYMENT.md.
+services:
+  - type: web
+    name: finetracker-api
+    runtime: node
+    region: singapore
+    plan: free
+    rootDir: backend
+    # --include=dev: the build needs the Nest CLI and TypeScript (dev dependencies) even though
+    # NODE_ENV is production. `npm ci` runs `prisma generate` through the postinstall script.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: node dist/main.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      # The web app's address. If Render gives the static site another name, put that here.
+      - key: CORS_ORIGINS
+        value: https://finetracker-web.onrender.com
+      - key: JWT_EXPIRES_IN_SECONDS
+        value: "3600"
+      - key: REFRESH_TOKEN_TTL_DAYS
+        value: "60"
+      # Set to "false" after creating your own account.
+      - key: ALLOW_REGISTRATION
+        value: "true"
+      # the Neon POOLED connection string (host contains "-pooler")
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      # Optional "Sign in with Google" client ids (comma separated)
+      - key: GOOGLE_CLIENT_IDS
+        sync: false
+      # Do not set PORT: Render sets it and the API reads it.
+
+  - type: web
+    name: finetracker-web
+    runtime: static
+    rootDir: app
+    buildCommand: npm ci && npx expo export --platform web
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # The API's address plus /api. If Render gives the API another name, put that here.
+      - key: EXPO_PUBLIC_API_URL
+        value: https://finetracker-api.onrender.com/api
