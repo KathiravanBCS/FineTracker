@@ -79,6 +79,11 @@ export function useRecords<T extends TableName>(table: T): Tables[T][] {
   return Object.values(records).filter((r) => !r.isDeleted) as Tables[T][];
 }
 
+/** Records of a table that are not deleted, outside React (helpers and event handlers). */
+export function getRecords<T extends TableName>(table: T): Tables[T][] {
+  return Object.values(state.tables[table]).filter((r) => !r.isDeleted) as Tables[T][];
+}
+
 /** Loads the offline copy of a user (after sign-in or on app start). */
 export async function openStore(userId: number): Promise<void> {
   const saved = await AsyncStorage.getItem(storageKey(userId));
@@ -193,6 +198,8 @@ async function runSync(): Promise<void> {
       for (const table of tableNames) {
         const dirty = Object.values(state.tables[table]).filter((r) => r._dirty);
         if (dirty.length > batchSize) more = true;
+        // Tables with nothing to push are left out, so an older server that lacks a table still syncs.
+        if (dirty.length === 0) continue;
         changes[table] = dirty.slice(0, batchSize).map((record) => {
           pushed[table][record.id] = record.modifiedAt;
           return toPushRecord(table, record);
@@ -270,7 +277,7 @@ async function runSync(): Promise<void> {
 /** Only the fields the API accepts for each table. */
 function toPushRecord(table: TableName, record: Record<string, unknown>) {
   const fields: Record<TableName, string[]> = {
-    tasks: ['title', 'notes', 'status', 'priority', 'dueDate', 'dueTime', 'category', 'completedAt'],
+    tasks: ['title', 'notes', 'status', 'priority', 'dueDate', 'dueTime', 'category', 'workspace', 'completedAt'],
     habits: ['name', 'description', 'frequency', 'targetPerPeriod', 'color', 'isArchived'],
     habitLogs: ['habitId', 'logDate', 'count', 'note'],
     expenses: ['kind', 'amount', 'currency', 'category', 'note', 'paymentMethod', 'spentOn'],
@@ -292,6 +299,8 @@ function toPushRecord(table: TableName, record: Record<string, unknown>) {
     loanPayments: ['loanId', 'expenseId', 'kind', 'paidOn', 'amount', 'principalPart', 'interestPart', 'note'],
     people: ['name', 'phone', 'note'],
     personEntries: ['personId', 'direction', 'amount', 'entryDate', 'dueDate', 'paymentMethod', 'note'],
+    attendance: ['workDate', 'status', 'checkInAt', 'checkOutAt', 'note'],
+    workLogs: ['logDate', 'content', 'taskId', 'minutes', 'source'],
   };
   const out: Record<string, unknown> = {
     id: record.id,

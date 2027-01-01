@@ -6,6 +6,8 @@ import { TaskRow, taskCategoryLabels } from '../../components/TaskRow';
 import { TaskSheet } from '../../components/TaskSheet';
 import { Card, Chip, Empty, Screen, SectionTitle, T, styles } from '../../components/ui';
 import { formatLongDay, todayKey, weekOf } from '../../lib/dates';
+import { inMode } from '../../lib/office';
+import { usePrefs } from '../../lib/prefs';
 import { create, useRecords } from '../../lib/store';
 import { radius, space, type, useColors } from '../../lib/theme';
 import type { Task, TaskCategory } from '../../lib/types';
@@ -23,7 +25,10 @@ function byTime(a: Task, b: Task) {
 export default function PlanScreen() {
   const c = useColors();
   const today = todayKey();
-  const tasks = useRecords('tasks');
+  const mode = usePrefs().mode;
+  const office = mode === 'OFFICE';
+  // Personal and office tasks never mix: each mode shows its own.
+  const tasks = useRecords('tasks').filter((t) => inMode(t, mode));
   const [day, setDay] = useState(today);
   const [category, setCategory] = useState<TaskCategory | 'ALL'>('ALL');
   const [quick, setQuick] = useState('');
@@ -56,7 +61,8 @@ export default function PlanScreen() {
       priority: 'MEDIUM',
       dueDate: day,
       dueTime: null,
-      category: category === 'ALL' ? null : category,
+      category: category === 'ALL' ? (office ? 'WORK' : null) : category,
+      workspace: mode,
       completedAt: null,
     });
     setQuick('');
@@ -80,7 +86,7 @@ export default function PlanScreen() {
 
   return (
     <Screen
-      title="Plan"
+      title={office ? 'Office tasks' : 'Plan'}
       subtitle={formatLongDay(day)}
       right={<SyncBadge />}
       footer={
@@ -170,12 +176,14 @@ export default function PlanScreen() {
         </Pressable>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
-        <Chip label="All" selected={category === 'ALL'} onPress={() => setCategory('ALL')} />
-        {(Object.keys(taskCategoryLabels) as TaskCategory[]).map((cat) => (
-          <Chip key={cat} label={taskCategoryLabels[cat]} selected={category === cat} onPress={() => setCategory(cat)} />
-        ))}
-      </ScrollView>
+      {office ? null : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
+          <Chip label="All" selected={category === 'ALL'} onPress={() => setCategory('ALL')} />
+          {(Object.keys(taskCategoryLabels) as TaskCategory[]).map((cat) => (
+            <Chip key={cat} label={taskCategoryLabels[cat]} selected={category === cat} onPress={() => setCategory(cat)} />
+          ))}
+        </ScrollView>
+      )}
 
       {group('Overdue', overdue, { color: c.danger })}
       {group(isToday ? 'Today' : formatLongDay(day), onDay)}

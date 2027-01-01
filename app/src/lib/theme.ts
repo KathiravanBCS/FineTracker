@@ -1,4 +1,5 @@
 import { useColorScheme } from 'react-native';
+import { usePrefs } from './prefs';
 
 /**
  * Design tokens from the screen designs. Text colours are checked for at least 4.5:1 contrast on
@@ -74,8 +75,16 @@ const dark: typeof light = {
 
 export type Colors = typeof light;
 
+/** 'light' or 'dark': the user's choice in Me > Appearance, or the phone's setting for System. */
+export function useScheme(): 'light' | 'dark' {
+  const system = useColorScheme();
+  const { theme } = usePrefs();
+  if (theme === 'light' || theme === 'dark') return theme;
+  return system === 'dark' ? 'dark' : 'light';
+}
+
 export function useColors(): Colors {
-  return useColorScheme() === 'dark' ? dark : light;
+  return useScheme() === 'dark' ? dark : light;
 }
 
 /** Spacing on a 4/8 px grid. */

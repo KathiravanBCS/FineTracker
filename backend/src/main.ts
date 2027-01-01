@@ -57,6 +57,7 @@ async function bootstrap() {
     .addTag('Habits', 'Habits and their daily check-ins')
     .addTag('Expenses', 'Spending with categories and monthly totals')
     .addTag('Sync', 'Two-way sync of the phone app’s offline copy')
+    .addTag('Voice', 'Speech or a sentence to entries, with Groq')
     .addTag('Health', 'Service status')
     .build();
   SwaggerModule.setup(

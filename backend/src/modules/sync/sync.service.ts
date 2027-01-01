@@ -22,6 +22,12 @@ import {
   toPersonEntryData,
   toPersonEntryDto,
 } from '../people/people.mapper';
+import {
+  toAttendanceData,
+  toAttendanceDto,
+  toWorkLogData,
+  toWorkLogDto,
+} from '../office/office.mapper';
 import { toTaskData, toTaskDto } from '../tasks/tasks.mapper';
 import type {
   SyncRejectedDto,
@@ -41,7 +47,9 @@ type Table =
   | 'loans'
   | 'loanPayments'
   | 'people'
-  | 'personEntries';
+  | 'personEntries'
+  | 'attendance'
+  | 'workLogs';
 
 type Changes = NonNullable<SyncRequestDto['changes']>;
 
@@ -97,6 +105,8 @@ export class SyncService {
       loanPayments: [],
       people: [],
       personEntries: [],
+      attendance: [],
+      workLogs: [],
     };
     const changes = dto.changes ?? {};
 
@@ -137,6 +147,8 @@ export class SyncService {
       loanPayments,
       people,
       personEntries,
+      attendance,
+      workLogs,
     ] = await Promise.all([
       this.prisma.task.findMany({ where: where('tasks') }),
       this.prisma.habit.findMany({ where: where('habits') }),
@@ -147,6 +159,8 @@ export class SyncService {
       this.prisma.loanPayment.findMany({ where: where('loanPayments') }),
       this.prisma.person.findMany({ where: where('people') }),
       this.prisma.personEntry.findMany({ where: where('personEntries') }),
+      this.prisma.attendance.findMany({ where: where('attendance') }),
+      this.prisma.workLog.findMany({ where: where('workLogs') }),
     ]);
 
     return {
@@ -161,6 +175,8 @@ export class SyncService {
         loanPayments: loanPayments.map(toLoanPaymentDto),
         people: people.map(toPersonDto),
         personEntries: personEntries.map(toPersonEntryDto),
+        attendance: attendance.map(toAttendanceDto),
+        workLogs: workLogs.map(toWorkLogDto),
       },
       rejected,
     };
@@ -531,6 +547,50 @@ export class SyncService {
           ownPeople.has(r.personId)
             ? null
             : 'The person of this entry does not exist',
+      );
+    }
+
+    await this.pushRecords(
+      'attendance',
+      this.prisma.attendance as unknown as SyncDelegate,
+      userId,
+      changes.attendance ?? [],
+      (r) => toAttendanceData(r),
+      rejected,
+      kept,
+      (r) =>
+        r.checkInAt && r.checkOutAt && r.checkOutAt < r.checkInAt
+          ? 'Check-out is before check-in'
+          : null,
+    );
+
+    const logs = changes.workLogs ?? [];
+    if (logs.length) {
+      // A link to a task that is not the user's (or not on the server yet) is dropped, not an error.
+      const taskIds = logs
+        .map((l) => l.taskId)
+        .filter((id): id is string => typeof id === 'string');
+      const tasks = taskIds.length
+        ? await this.prisma.task.findMany({
+            where: { userId, id: { in: [...new Set(taskIds)] } },
+            select: { id: true },
+          })
+        : [];
+      const ownTasks = new Set(tasks.map((task) => task.id));
+
+      await this.pushRecords(
+        'workLogs',
+        this.prisma.workLog as unknown as SyncDelegate,
+        userId,
+        logs,
+        (r) => ({
+          ...toWorkLogData(r),
+          ...(r.taskId !== undefined
+            ? { taskId: r.taskId && ownTasks.has(r.taskId) ? r.taskId : null }
+            : {}),
+        }),
+        rejected,
+        kept,
       );
     }
   }

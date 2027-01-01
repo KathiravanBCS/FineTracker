@@ -1,15 +1,19 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AppLock } from '../components/AppLock';
 import { AuthProvider, useAuth } from '../lib/auth';
-import { useColors } from '../lib/theme';
+import { loadPrefs, usePrefsLoaded } from '../lib/prefs';
+import { useColors, useScheme } from '../lib/theme';
 
 function RootStack() {
   const { user } = useAuth();
   const c = useColors();
+  const prefsLoaded = usePrefsLoaded();
 
-  if (user === undefined) {
+  if (user === undefined || !prefsLoaded) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.background }}>
         <ActivityIndicator color={c.primary} />
@@ -32,11 +36,18 @@ function RootStack() {
 }
 
 export default function RootLayout() {
+  const scheme = useScheme();
+  useEffect(() => {
+    void loadPrefs();
+  }, []);
+
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <StatusBar style="auto" />
-        <RootStack />
+        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+        <AppLock>
+          <RootStack />
+        </AppLock>
       </AuthProvider>
     </SafeAreaProvider>
   );
