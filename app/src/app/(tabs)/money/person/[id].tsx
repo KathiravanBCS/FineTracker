@@ -7,7 +7,7 @@ import { confirmDelete } from '../../../../components/TaskRow';
 import { Button, Card, Empty, IconBadge, IconButton, ListRow, Screen, SectionTitle, Stat, T, styles } from '../../../../components/ui';
 import { formatDay, relativeDay, todayKey } from '../../../../lib/dates';
 import { personBalance, runningBalances } from '../../../../lib/finance';
-import { formatMoney } from '../../../../lib/money';
+import { formatMoney, paymentMethodLabel } from '../../../../lib/money';
 import { remove, useRecord, useRecords } from '../../../../lib/store';
 import { space, useColors } from '../../../../lib/theme';
 import type { PersonEntry } from '../../../../lib/types';
@@ -132,7 +132,7 @@ export default function PersonLedgerScreen() {
                 accessibilityLabel={`${gave ? 'You gave' : 'You got'} ${formatMoney(Number(e.amount))} on ${formatDay(e.entryDate)}. Edit`}
                 left={<IconBadge icon={gave ? 'arrow-up' : 'arrow-down'} color={color} background={gave ? c.owedSoft : c.incomeSoft} />}
                 title={`${gave ? 'You gave' : 'You got'} · ${formatDay(e.entryDate)}`}
-                subtitle={[e.note, e.paymentMethod ? e.paymentMethod[0] + e.paymentMethod.slice(1).toLowerCase() : null].filter(Boolean).join(' · ') || undefined}
+                subtitle={[e.note, e.paymentMethod ? paymentMethodLabel(e.paymentMethod) : null].filter(Boolean).join(' · ') || undefined}
                 right={
                   <View style={{ alignItems: 'flex-end', gap: 2 }}>
                     <T weight="600" numeric color={color}>

@@ -22,7 +22,8 @@ const inrPaise = new Intl.NumberFormat('en-IN', { style: 'currency', currency: '
 
 /** ₹12,500 (paise shown only when there are any). */
 export function formatMoney(amount: string | number, currency = 'INR'): string {
-  const value = typeof amount === 'number' ? amount : Number(amount);
+  // `|| 0` turns -0 into 0 so nothing shows as "-₹0".
+  const value = (typeof amount === 'number' ? amount : Number(amount)) || 0;
   try {
     if (currency === 'INR') return (Number.isInteger(value) ? inr : inrPaise).format(value);
     return new Intl.NumberFormat('en-IN', { style: 'currency', currency, maximumFractionDigits: 2 }).format(value);
@@ -73,3 +74,6 @@ export const categoryIcons: Record<string, string> = {
   Refund: 'return-down-back-outline',
   Other: 'ellipsis-horizontal-outline',
 };
+
+const methodLabels: Record<string, string> = { UPI: 'UPI', CASH: 'Cash', CARD: 'Card', BANK: 'Bank', OTHER: 'Other' };
+export const paymentMethodLabel = (method: string) => methodLabels[method] ?? method;

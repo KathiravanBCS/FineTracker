@@ -224,9 +224,7 @@ export function Button({
     variant === 'primary' ? (color ?? c.primary) : variant === 'secondary' ? c.primarySoft : 'transparent';
   const fg =
     variant === 'primary'
-      ? color
-        ? '#FFFFFF'
-        : c.primaryText
+      ? c.primaryText
       : variant === 'danger'
         ? c.danger
         : c.primaryStrong;
@@ -294,7 +292,7 @@ export function Fab({ label, onPress, text }: { label: string; onPress: () => vo
       style={({ pressed }) => [
         styles.fab,
         { backgroundColor: c.primary, shadowColor: c.primary, opacity: pressed ? 0.85 : 1 },
-        text ? { width: undefined, paddingHorizontal: space.xl } : null,
+        text ? { width: 'auto', paddingHorizontal: space.xl } : null,
       ]}
     >
       <Ionicons name="add" size={26} color={c.primaryText} />

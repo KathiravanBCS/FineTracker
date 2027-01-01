@@ -2,7 +2,7 @@ import { router, type Href } from 'expo-router';
 import { View } from 'react-native';
 import { formatDay } from '../lib/dates';
 import { isIncome } from '../lib/finance';
-import { categoryIcons, formatMoney } from '../lib/money';
+import { categoryIcons, formatMoney, paymentMethodLabel } from '../lib/money';
 import { useColors } from '../lib/theme';
 import type { Expense } from '../lib/types';
 import { IconBadge, ListRow, Segmented, T, type IconName } from './ui';
@@ -40,7 +40,7 @@ export function signed(amount: string | number, income: boolean) {
 export function TransactionRow({ expense, last, onPress }: { expense: Expense; last?: boolean; onPress?: () => void }) {
   const c = useColors();
   const income = isIncome(expense);
-  const method = expense.paymentMethod ? ` · ${expense.paymentMethod[0]}${expense.paymentMethod.slice(1).toLowerCase()}` : '';
+  const method = expense.paymentMethod ? ` · ${paymentMethodLabel(expense.paymentMethod)}` : '';
   return (
     <ListRow
       last={last}

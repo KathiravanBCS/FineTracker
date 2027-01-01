@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { DateStepper } from '../components/DateStepper';
 import { confirmDelete } from '../components/TaskRow';
 import { Button, Chip, IconButton, Input, Screen, Segmented, T, styles, type IconName } from '../components/ui';
@@ -113,7 +113,7 @@ export default function AddEntryScreen() {
             placeholderTextColor={c.faint}
             keyboardType="decimal-pad"
             autoFocus={!existing}
-            style={[type.display, { fontSize: 40, color: kindColor, minWidth: 80, textAlign: 'center', fontVariant: ['tabular-nums'] }]}
+            style={[type.display, { fontSize: 40, color: kindColor, minWidth: 80, textAlign: 'center', fontVariant: ['tabular-nums'] }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null]}
           />
         </View>
         {amount && !clean ? (
