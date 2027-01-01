@@ -6,6 +6,7 @@ import { AppService } from './app.service';
 import { appConfig } from './config/app.config';
 import { authConfig } from './config/auth.config';
 import { databaseConfig } from './config/database.config';
+import { voiceConfig } from './config/voice.config';
 import { AuthModule } from './modules/auth/auth.module';
 import { BudgetsModule } from './modules/budgets/budgets.module';
 import { ExpensesModule } from './modules/expenses/expenses.module';
@@ -14,6 +15,7 @@ import { LoansModule } from './modules/loans/loans.module';
 import { PeopleModule } from './modules/people/people.module';
 import { SyncModule } from './modules/sync/sync.module';
 import { TasksModule } from './modules/tasks/tasks.module';
+import { VoiceModule } from './modules/voice/voice.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
@@ -21,7 +23,7 @@ import { PrismaModule } from './prisma/prisma.module';
     ConfigModule.forRoot({
       isGlobal: true,
       cache: true,
-      load: [appConfig, authConfig, databaseConfig],
+      load: [appConfig, authConfig, databaseConfig, voiceConfig],
     }),
     LoggerModule.forRootAsync({
       inject: [appConfig.KEY],
@@ -36,6 +38,7 @@ import { PrismaModule } from './prisma/prisma.module';
             'req.headers.cookie',
             'req.body.password',
             'req.body.refreshToken',
+            'req.body.audioBase64',
           ],
         },
       }),
@@ -49,6 +52,7 @@ import { PrismaModule } from './prisma/prisma.module';
     LoansModule,
     PeopleModule,
     SyncModule,
+    VoiceModule,
   ],
   controllers: [AppController],
   providers: [AppService],

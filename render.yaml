@@ -37,4 +37,7 @@ services:
       # Optional "Sign in with Google" client ids (comma separated)
       - key: GOOGLE_CLIENT_IDS
         sync: false
+      # Groq key for voice entry (https://console.groq.com/keys)
+      - key: GROQ_API_KEY
+        sync: false
       # Do not set PORT: Render sets it and the API reads it.
