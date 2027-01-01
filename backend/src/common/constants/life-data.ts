@@ -39,3 +39,17 @@ export type LoanPaymentKind = (typeof loanPaymentKinds)[number];
 
 export const personEntryDirections = ['GAVE', 'GOT'] as const;
 export type PersonEntryDirection = (typeof personEntryDirections)[number];
+
+export const taskWorkspaces = ['PERSONAL', 'OFFICE'] as const;
+export type TaskWorkspace = (typeof taskWorkspaces)[number];
+
+export const attendanceStatuses = [
+  'PRESENT',
+  'WFH',
+  'LEAVE',
+  'HOLIDAY',
+] as const;
+export type AttendanceStatus = (typeof attendanceStatuses)[number];
+
+export const workLogSources = ['TYPED', 'VOICE', 'TASK'] as const;
+export type WorkLogSource = (typeof workLogSources)[number];

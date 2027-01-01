@@ -15,6 +15,7 @@ export function toTaskDto(task: Task): TaskDto {
     dueDate: formatDateOnlyOrNull(task.dueDate),
     dueTime: task.dueTime,
     category: task.category,
+    workspace: task.workspace,
     completedAt: task.completedAt,
     isDeleted: task.isDeleted,
     modifiedAt: task.modifiedAt,
@@ -38,6 +39,7 @@ export function toTaskData(
   dueDate?: Date | null;
   dueTime?: string | null;
   category?: string | null;
+  workspace?: string;
   completedAt?: Date | null;
 } {
   const data: ReturnType<typeof toTaskData> = {};
@@ -47,6 +49,7 @@ export function toTaskData(
   if (fields.priority !== undefined) data.priority = fields.priority;
   if (fields.dueTime !== undefined) data.dueTime = fields.dueTime;
   if (fields.category !== undefined) data.category = fields.category;
+  if (fields.workspace !== undefined) data.workspace = fields.workspace;
   if (fields.dueDate !== undefined) {
     data.dueDate =
       fields.dueDate === null ? null : parseDateOnly(fields.dueDate);
